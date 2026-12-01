@@ -1,6 +1,6 @@
 // Cliente de la API. Guárdalo como src/shared/api.js
 // La dirección del backend sale de la variable VITE_API_URL (archivo .env del frontend).
-const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
 
 async function request(path, { method = "GET", body, token } = {}) {
   let res;
