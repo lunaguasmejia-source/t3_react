@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import {
   BrowserRouter,
   Link as RouterLink,
@@ -7,7 +7,7 @@ import {
   Routes,
   useNavigate,
 } from "react-router-dom";
-import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
+import { Box, CircularProgress, CssBaseline, ThemeProvider, createTheme } from "@mui/material";
 import "@fontsource/roboto/300.css";
 import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
@@ -19,6 +19,7 @@ import SignUp from "./feature/auth/components/SignUp";
 import RecoverAccount from "./feature/auth/components/RecuperaCuenta";
 import AdminDashboard from "./feature/dashboard1/admin";
 import ClientDashboard from "./feature/dashboard2/client";
+import { getMe } from "./shared/api";
 
 // Hace que los botones y enlaces de MUI con href="/ruta" naveguen con
 // react-router (sin recargar la página). Los enlaces tipo "#destinos" siguen
@@ -37,42 +38,88 @@ const theme = createTheme({
   },
 });
 
+const SESSION_KEY = "viajafacil_session"; // { token, user: { id, firstName, lastName, email, role } }
+
+const readStoredSession = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY));
+  } catch {
+    return null;
+  }
+};
+
 // Solo deja pasar si hay sesión y el rol coincide; si no, manda al login.
-function Protected({ user, role, children }) {
-  return user?.role === role ? children : <Navigate to="/login" replace />;
+// OJO: esto solo oculta pantallas. La seguridad real la pone el backend con el token.
+function Protected({ session, role, children }) {
+  return session?.user?.role === role ? children : <Navigate to="/login" replace />;
 }
 
 function AppRoutes() {
-  // Sesión de prueba (sin base de datos): se guarda en el navegador para que
-  // no se pierda al recargar la página.
-  const [user, setUser] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("viajafacil_user"));
-    } catch {
-      return null;
-    }
-  }); // { email, role } cuando hay sesión
+  const [session, setSession] = useState(readStoredSession);
+  // Si había una sesión guardada, primero la validamos con el backend antes de mostrar nada
+  const [checking, setChecking] = useState(() => Boolean(readStoredSession()?.token));
   const navigate = useNavigate();
 
-  const handleLogin = (data) => {
-    setUser(data);
+  const saveSession = (data) => {
+    setSession(data);
     try {
-      localStorage.setItem("viajafacil_user", JSON.stringify(data));
+      localStorage.setItem(SESSION_KEY, JSON.stringify(data));
     } catch {
       /* si el navegador no deja guardar, la sesión dura hasta recargar */
     }
-    navigate(data.role === "administrador" ? "/admin" : "/cliente");
   };
 
-  const handleLogout = () => {
-    setUser(null);
+  const clearSession = () => {
+    setSession(null);
     try {
-      localStorage.removeItem("viajafacil_user");
+      localStorage.removeItem(SESSION_KEY);
     } catch {
       /* nada que limpiar */
     }
+  };
+
+  // Al abrir la página: confirma con el backend que el token sigue siendo válido y que la
+  // cuenta existe. Así una sesión vencida, borrada o manipulada a mano no sirve de nada.
+  useEffect(() => {
+    const stored = readStoredSession();
+    if (!stored?.token) return;
+
+    let cancelled = false;
+    getMe(stored.token)
+      .then(({ user }) => {
+        // Se usan los datos que dice el servidor (incluido el rol), no los guardados en el navegador
+        if (!cancelled) saveSession({ token: stored.token, user });
+      })
+      .catch((err) => {
+        if (!cancelled && err.status === 401) clearSession();
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Login lo llama con { token, user } cuando el backend confirma las credenciales
+  const handleLogin = (data) => {
+    saveSession(data);
+    navigate(data.user.role === "administrador" ? "/admin" : "/cliente");
+  };
+
+  const handleLogout = () => {
+    clearSession();
     navigate("/login");
   };
+
+  if (checking) {
+    return (
+      <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
 
   return (
     <Routes>
@@ -84,7 +131,7 @@ function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <Protected user={user} role="administrador">
+          <Protected session={session} role="administrador">
             <AdminDashboard onLogout={handleLogout} />
           </Protected>
         }
@@ -92,7 +139,7 @@ function AppRoutes() {
       <Route
         path="/cliente"
         element={
-          <Protected user={user} role="cliente">
+          <Protected session={session} role="cliente">
             <ClientDashboard onLogout={handleLogout} />
           </Protected>
         }

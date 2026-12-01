@@ -25,6 +25,7 @@ import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import Brand from "./brand";
+import { registerUser } from "../../../shared/api";
 
 const initialValues = {
   role: "cliente", // "cliente" | "administrador"
@@ -33,6 +34,7 @@ const initialValues = {
   email: "",
   password: "",
   confirmPassword: "",
+  adminCode: "",
   acceptTerms: false,
 };
 
@@ -57,6 +59,10 @@ function validate(values) {
     errors.confirmPassword = "Las contraseñas no coinciden";
   }
 
+  if (values.role === "administrador" && !values.adminCode.trim()) {
+    errors.adminCode = "Ingresa el código de administrador";
+  }
+
   if (!values.acceptTerms) {
     errors.acceptTerms = "Debes aceptar los términos y condiciones";
   }
@@ -68,6 +74,8 @@ export default function SignUp({ onRegistered }) {
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [createdRole, setCreatedRole] = useState(null); // null hasta que se cree la cuenta
+  const [loading, setLoading] = useState(false);
+  const [serverError, setServerError] = useState("");
 
   const isAdmin = values.role === "administrador";
 
@@ -78,20 +86,32 @@ export default function SignUp({ onRegistered }) {
 
   // ToggleButtonGroup devuelve null si se vuelve a pulsar el botón activo
   const handleRoleChange = (_, newRole) => {
-    if (newRole !== null) setValues((prev) => ({ ...prev, role: newRole }));
+    if (newRole !== null) {
+      setValues((prev) => ({ ...prev, role: newRole }));
+      setServerError("");
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validate(values);
     setErrors(validationErrors);
+    setServerError("");
 
-    if (Object.keys(validationErrors).length === 0) {
-      const { confirmPassword, acceptTerms, ...payload } = values;
-      console.log("Datos a enviar:", payload);
-      // Aquí llamas a tu API, por ejemplo:
-      // await fetch("/api/register", { method: "POST", body: JSON.stringify(payload) });
+    if (Object.keys(validationErrors).length > 0) return;
+
+    const { confirmPassword, acceptTerms, ...payload } = values;
+    if (payload.role !== "administrador") delete payload.adminCode;
+
+    setLoading(true);
+    try {
+      await registerUser(payload);
       setCreatedRole(values.role);
+    } catch (err) {
+      setServerError(err.message);
+      if (err.fields) setErrors((prev) => ({ ...prev, ...err.fields }));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -244,6 +264,26 @@ export default function SignUp({ onRegistered }) {
                 helperText={errors.confirmPassword}
               />
             </Grid>
+
+            {/* Solo los administradores necesitan el código secreto */}
+            {isAdmin && (
+              <Grid size={12}>
+                <TextField
+                  name="adminCode"
+                  label="Código de administrador"
+                  type="password"
+                  autoComplete="off"
+                  required
+                  fullWidth
+                  color="secondary"
+                  value={values.adminCode}
+                  onChange={handleChange}
+                  error={Boolean(errors.adminCode)}
+                  helperText={errors.adminCode || "Te lo da el equipo que administra la plataforma"}
+                />
+              </Grid>
+            )}
+
             <Grid size={12}>
               <FormControlLabel
                 control={
@@ -260,10 +300,16 @@ export default function SignUp({ onRegistered }) {
             </Grid>
           </Grid>
 
-          {Object.keys(errors).length > 0 && (
+          {serverError ? (
             <Alert severity="error" sx={{ mt: 2 }}>
-              Revisa los campos marcados en rojo.
+              {serverError}
             </Alert>
+          ) : (
+            Object.keys(errors).length > 0 && (
+              <Alert severity="error" sx={{ mt: 2 }}>
+                Revisa los campos marcados en rojo.
+              </Alert>
+            )
           )}
 
           <Button
@@ -271,9 +317,10 @@ export default function SignUp({ onRegistered }) {
             fullWidth
             variant="contained"
             color={isAdmin ? "secondary" : "primary"}
+            disabled={loading}
             sx={{ mt: 3, mb: 2 }}
           >
-            Crear cuenta de {isAdmin ? "administrador" : "viajero"}
+            {loading ? "Creando cuenta..." : `Crear cuenta de ${isAdmin ? "administrador" : "viajero"}`}
           </Button>
 
           <Box sx={{ textAlign: "right" }}>

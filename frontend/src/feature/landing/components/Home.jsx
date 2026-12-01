@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   CardContent,
+  CardMedia,
   Chip,
   Container,
   GlobalStyles,
@@ -17,6 +18,12 @@ import FlightTakeoffIcon from "@mui/icons-material/FlightTakeoff";
 import SavingsIcon from "@mui/icons-material/Savings";
 import EmailIcon from "@mui/icons-material/Email";
 import Navbar from "./Navbar";
+// Fotos de los destinos: están en la carpeta public/, así que se usan con ruta que empieza por "/"
+// (sin import). Los nombres deben coincidir EXACTO, incluida la extensión.
+const imagen1 = "/imagen1.jpeg";
+const imagen2 = "/imagen2.jpg";
+const imagen3 = "/imagen3.jpg";
+
 // Destinos de ejemplo para las tarjetas de la página de inicio
 const featured = [
   {
@@ -26,6 +33,7 @@ const featured = [
     category: "Playa",
     dailyCost: 350000,
     recommendation: "Visita la ciudad amurallada al atardecer y toma un tour a las Islas del Rosario.",
+    image: imagen1,
   },
   {
     id: 2,
@@ -34,6 +42,7 @@ const featured = [
     category: "Cultura",
     dailyCost: 280000,
     recommendation: "Llega con unos días de anticipación para aclimatarte a la altura antes de ir a Machu Picchu.",
+    image: imagen2,
   },
   {
     id: 3,
@@ -42,6 +51,7 @@ const featured = [
     category: "Playa",
     dailyCost: 400000,
     recommendation: "Alquila un carrito de golf para recorrer la isla y no te pierdas el mar de siete colores.",
+    image: imagen3,
   },
 ];
 
@@ -74,15 +84,6 @@ const steps = [
     text: "Disfruta tu aventura con todo organizado desde el primer día.",
   },
 ];
-
-// Color de cabecera de cada tarjeta según la categoría del destino
-const categoryColors = {
-  Playa: "linear-gradient(135deg, #29b6f6, #0277bd)",
-  Montaña: "linear-gradient(135deg, #8d6e63, #4e342e)",
-  Ciudad: "linear-gradient(135deg, #ab47bc, #6a1b9a)",
-  Naturaleza: "linear-gradient(135deg, #66bb6a, #2e7d32)",
-  Cultura: "linear-gradient(135deg, #ffa726, #e65100)",
-};
 
 export default function Home() {
   return (
@@ -144,16 +145,18 @@ export default function Home() {
             {featured.map((d) => (
               <Grid key={d.id} size={{ xs: 12, md: 4 }}>
                 <Card sx={{ height: "100%" }}>
-                  <Box
-                    sx={{
-                      height: 140,
-                      background: categoryColors[d.category] ?? categoryColors.Ciudad,
-                      display: "flex",
-                      alignItems: "flex-end",
-                      p: 2,
-                    }}
-                  >
-                    <Chip label={d.category} size="small" sx={{ bgcolor: "white" }} />
+                  <Box sx={{ position: "relative" }}>
+                    <CardMedia
+                      component="img"
+                      height="180"
+                      image={d.image}
+                      alt={`${d.name}, ${d.country}`}
+                    />
+                    <Chip
+                      label={d.category}
+                      size="small"
+                      sx={{ position: "absolute", left: 16, bottom: 12, bgcolor: "white" }}
+                    />
                   </Box>
                   <CardContent>
                     <Typography variant="h6">{d.name}</Typography>

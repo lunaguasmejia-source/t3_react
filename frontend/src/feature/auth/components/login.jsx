@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Alert,
   Avatar,
   Box,
   Button,
@@ -21,6 +22,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
+import { loginUser } from "../../../shared/api";
 
 const initialValues = {
   role: "cliente", // "cliente" | "administrador"
@@ -29,6 +31,8 @@ const initialValues = {
   remember: false,
 };
 
+const MIN_PASSWORD_LENGTH = 6;
+
 function validate(values) {
   const errors = {};
   if (!values.email.trim()) {
@@ -36,7 +40,11 @@ function validate(values) {
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
     errors.email = "Ingresa un correo válido";
   }
-  if (!values.password) errors.password = "La contraseña es obligatoria";
+  if (!values.password) {
+    errors.password = "La contraseña es obligatoria";
+  } else if (values.password.length < MIN_PASSWORD_LENGTH) {
+    errors.password = `La contraseña debe tener mínimo ${MIN_PASSWORD_LENGTH} caracteres`;
+  }
   return errors;
 }
 
@@ -44,36 +52,49 @@ export default function Login({ onLogin }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [serverError, setServerError] = useState("");
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setValues((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+    // Al escribir en un campo, se quita el error que tenía de un intento anterior
+    setErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev));
   };
 
   // ToggleButtonGroup devuelve null si se vuelve a pulsar el botón activo
   const handleRoleChange = (_, newRole) => {
-    if (newRole !== null) setValues((prev) => ({ ...prev, role: newRole }));
+    if (newRole !== null) {
+      setValues((prev) => ({ ...prev, role: newRole }));
+      setServerError("");
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validate(values);
     setErrors(validationErrors);
+    setServerError("");
 
-    if (Object.keys(validationErrors).length === 0) {
+    if (Object.keys(validationErrors).length > 0) return;
+
+    setLoading(true);
+    try {
       const { email, password, role } = values;
-      console.log("Login:", { email, password, role });
-      // Login de prueba: acepta cualquier dato válido. Cuando tengas el backend,
-      // llama onLogin solo si la API confirma las credenciales y el rol.
-      onLogin?.({ email, role });
-      // Aquí llamas a tu API, por ejemplo:
-      // const res = await fetch("/api/login", { method: "POST", body: JSON.stringify({ email, password, role }) });
-      // Luego rediriges según el rol:
-      // navigate(role === "administrador" ? "/admin" : "/inicio");
+      // El backend comprueba correo, contraseña y que el rol elegido sea el de la cuenta
+      const { token, user } = await loginUser({ email, password, role });
+      onLogin?.({ token, user });
+    } catch (err) {
+      setServerError(err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
   const isAdmin = values.role === "administrador";
+
+  // En rojo mientras escribe y todavía no llega al mínimo
+  const passwordTooShort = values.password.length > 0 && values.password.length < MIN_PASSWORD_LENGTH;
 
   return (
     <Container component="main" maxWidth="xs">
@@ -109,6 +130,12 @@ export default function Login({ onLogin }) {
             </ToggleButton>
           </ToggleButtonGroup>
 
+          {serverError && (
+            <Alert severity="error" sx={{ mb: 1 }}>
+              {serverError}
+            </Alert>
+          )}
+
           <TextField
             name="email"
             label="Correo electrónico"
@@ -133,8 +160,13 @@ export default function Login({ onLogin }) {
             fullWidth
             value={values.password}
             onChange={handleChange}
-            error={Boolean(errors.password)}
-            helperText={errors.password}
+            error={Boolean(errors.password) || passwordTooShort}
+            helperText={
+              errors.password ||
+              (passwordTooShort
+                ? `Faltan ${MIN_PASSWORD_LENGTH - values.password.length} caracteres (mínimo ${MIN_PASSWORD_LENGTH})`
+                : `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`)
+            }
             slotProps={{
               input: {
                 endAdornment: (
@@ -169,9 +201,10 @@ export default function Login({ onLogin }) {
             fullWidth
             variant="contained"
             color={isAdmin ? "secondary" : "primary"}
+            disabled={loading}
             sx={{ mt: 2, mb: 2 }}
           >
-            Entrar como {isAdmin ? "administrador" : "viajero"}
+            {loading ? "Entrando..." : `Entrar como ${isAdmin ? "administrador" : "viajero"}`}
           </Button>
 
           <Box sx={{ display: "flex", justifyContent: "space-between" }}>
