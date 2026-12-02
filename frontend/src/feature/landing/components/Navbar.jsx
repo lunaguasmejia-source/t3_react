@@ -39,13 +39,18 @@ export default function Navbar() {
             sx={{ display: "flex", alignItems: "center", gap: 1, textDecoration: "none", flexGrow: { xs: 1, md: 0 }, mr: { md: 4 } }}
           >
             <ExploreIcon color="primary" fontSize="large" />
-            <Typography variant="h6" fontWeight={700} color="primary">
+            {/* component="div": se ve igual, pero no cuenta como encabezado (h6) para accesibilidad */}
+            <Typography variant="h6" component="div" fontWeight={700} color="primary">
               ViajaFácil
             </Typography>
           </Box>
 
           {/* Enlaces (escritorio) */}
-          <Box sx={{ flexGrow: 1, display: { xs: "none", md: "flex" }, gap: 1 }}>
+          <Box
+            component="nav"
+            aria-label="Principal"
+            sx={{ flexGrow: 1, display: { xs: "none", md: "flex" }, gap: 1 }}
+          >
             {links.map((link) => (
               <Button key={link.href} href={link.href} color="inherit">
                 {link.label}

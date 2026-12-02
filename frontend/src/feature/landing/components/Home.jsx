@@ -98,43 +98,130 @@ export default function Home() {
 
       <Navbar />
 
+      {/* Punto de referencia principal de la página (landmark <main>) */}
+      <Box component="main">
+
       {/* ---------- HERO ---------- */}
       <Box
         id="inicio"
         sx={{
+          position: "relative",
           color: "white",
-          py: { xs: 10, md: 16 },
-          textAlign: "center",
-          background: "linear-gradient(135deg, #0277bd 0%, #26a69a 100%)",
+          minHeight: { xs: 560, md: 680 },
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          overflow: "hidden",
+          // Foto de fondo + degradado oscuro a la izquierda para que el texto se lea bien
+          backgroundImage: `linear-gradient(90deg, rgba(8,20,38,0.88) 0%, rgba(8,20,38,0.6) 50%, rgba(8,20,38,0.25) 100%), url(${imagen1})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
         }}
       >
-        <Container maxWidth="md">
-          <Typography variant="h2" fontWeight={800} sx={{ fontSize: { xs: "2.2rem", md: "3.5rem" } }}>
-            Planea tu próximo viaje sin complicaciones
-          </Typography>
-          <Typography variant="h6" sx={{ mt: 2, mb: 4, opacity: 0.9, fontWeight: 400 }}>
-            Elige tu destino, define tu presupuesto y organiza tu itinerario en un solo lugar.
-          </Typography>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} justifyContent="center">
-            <Button href="/registro" size="large" variant="contained" color="secondary">
-              Empezar a planear
-            </Button>
-            <Button
-              href="#destinos"
-              size="large"
-              variant="outlined"
-              sx={{ color: "white", borderColor: "white" }}
+        <Container maxWidth="lg" sx={{ py: { xs: 8, md: 10 } }}>
+          <Box sx={{ maxWidth: 640 }}>
+            <Chip
+              label="Tu planificador de viajes"
+              size="small"
+              sx={{
+                mb: 3,
+                color: "white",
+                fontWeight: 600,
+                letterSpacing: 0.5,
+                bgcolor: "rgba(8,20,38,0.55)",
+                border: "1px solid rgba(255,255,255,0.35)",
+                backdropFilter: "blur(6px)",
+              }}
+            />
+            <Typography
+              variant="h1"
+              fontWeight={800}
+              sx={{ fontSize: { xs: "2.4rem", md: "3.9rem" }, lineHeight: 1.08, letterSpacing: -1 }}
             >
-              Ver destinos
-            </Button>
-          </Stack>
+              Descubre el mundo,{" "}
+              <Box component="span" sx={{ color: "#ffca28" }}>
+                planea cada detalle
+              </Box>
+            </Typography>
+            <Typography
+              variant="h6"
+              sx={{ mt: 3, mb: 4, maxWidth: 520, fontWeight: 400, lineHeight: 1.6, color: "white" }}
+            >
+              Elige tu destino, define tu presupuesto y organiza tu itinerario en un solo lugar.
+            </Typography>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+              <Button
+                href="/registro"
+                size="large"
+                variant="contained"
+                color="secondary"
+                sx={{ px: 4, py: 1.5, fontWeight: 700, borderRadius: 2 }}
+              >
+                Empezar a planear
+              </Button>
+              <Button
+                href="#destinos"
+                size="large"
+                variant="outlined"
+                sx={{
+                  px: 4,
+                  py: 1.5,
+                  fontWeight: 700,
+                  borderRadius: 2,
+                  color: "white",
+                  borderColor: "rgba(255,255,255,0.7)",
+                  "&:hover": { borderColor: "white", bgcolor: "rgba(255,255,255,0.12)" },
+                }}
+              >
+                Ver destinos
+              </Button>
+            </Stack>
+          </Box>
+        </Container>
+
+        {/* Franja de ventajas sobre la foto */}
+        <Container maxWidth="lg" sx={{ pb: { xs: 4, md: 6 } }}>
+          <Grid container spacing={2}>
+            {[
+              { icon: <SearchIcon />, title: "Destinos con costos", text: "Precio aproximado por día" },
+              { icon: <SavingsIcon />, title: "Presupuesto claro", text: "Sabe cuánto ahorrar" },
+              { icon: <EventNoteIcon />, title: "Itinerario a tu medida", text: "Fechas y actividades" },
+            ].map((f) => (
+              <Grid key={f.title} size={{ xs: 12, sm: 4 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 2,
+                    p: 2,
+                    borderRadius: 3,
+                    bgcolor: "rgba(8,20,38,0.62)",
+                    border: "1px solid rgba(255,255,255,0.22)",
+                    backdropFilter: "blur(10px)",
+                  }}
+                >
+                  <Box sx={{ display: "flex", p: 1.2, borderRadius: 2, bgcolor: "rgba(255,255,255,0.18)" }}>
+                    {f.icon}
+                  </Box>
+                  <Box>
+                    <Typography fontWeight={700} variant="subtitle1" component="p" lineHeight={1.2}>
+                      {f.title}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: "white" }}>
+                      {f.text}
+                    </Typography>
+                  </Box>
+                </Box>
+              </Grid>
+            ))}
+          </Grid>
         </Container>
       </Box>
 
       {/* ---------- DESTINOS DESTACADOS ---------- */}
       <Box id="destinos" sx={{ py: 8 }}>
         <Container maxWidth="lg">
-          <Typography variant="h4" fontWeight={700} align="center" gutterBottom>
+          <Typography variant="h4" component="h2" fontWeight={700} align="center" gutterBottom>
             Destinos destacados
           </Typography>
           <Typography color="text.secondary" align="center" sx={{ mb: 5 }}>
@@ -159,7 +246,7 @@ export default function Home() {
                     />
                   </Box>
                   <CardContent>
-                    <Typography variant="h6">{d.name}</Typography>
+                    <Typography variant="h6" component="h3">{d.name}</Typography>
                     <Typography variant="body2" color="text.secondary" gutterBottom>
                       {d.country} · desde {formatCOP(d.dailyCost)} por día
                     </Typography>
@@ -181,7 +268,7 @@ export default function Home() {
       {/* ---------- CÓMO FUNCIONA ---------- */}
       <Box id="como-funciona" sx={{ py: 8, bgcolor: "grey.100" }}>
         <Container maxWidth="lg">
-          <Typography variant="h4" fontWeight={700} align="center" gutterBottom>
+          <Typography variant="h4" component="h2" fontWeight={700} align="center" gutterBottom>
             ¿Cómo funciona?
           </Typography>
           <Typography color="text.secondary" align="center" sx={{ mb: 5 }}>
@@ -208,7 +295,7 @@ export default function Home() {
                   >
                     {step.icon}
                   </Box>
-                  <Typography variant="h6" gutterBottom>
+                  <Typography variant="h6" component="h3" gutterBottom>
                     {step.title}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
@@ -222,12 +309,12 @@ export default function Home() {
       </Box>
 
       {/* ---------- LLAMADO A LA ACCIÓN ---------- */}
-      <Box sx={{ py: 8, textAlign: "center", bgcolor: "primary.main", color: "white" }}>
+      <Box sx={{ py: 8, textAlign: "center", bgcolor: "#0d47a1", color: "white" }}>
         <Container maxWidth="sm">
-          <Typography variant="h4" fontWeight={700} gutterBottom>
+          <Typography variant="h4" component="h2" fontWeight={700} gutterBottom>
             ¿Listo para tu próxima aventura?
           </Typography>
-          <Typography sx={{ mb: 3, opacity: 0.9 }}>
+          <Typography sx={{ mb: 3 }}>
             Crea tu cuenta gratis y empieza a planear hoy mismo.
           </Typography>
           <Button href="/registro" size="large" variant="contained" color="secondary">
@@ -236,12 +323,13 @@ export default function Home() {
         </Container>
       </Box>
 
+      </Box>
       {/* ---------- CONTACTO / FOOTER ---------- */}
       <Box id="contacto" component="footer" sx={{ py: 6, bgcolor: "grey.900", color: "grey.300" }}>
         <Container maxWidth="lg">
           <Grid container spacing={4}>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Typography variant="h6" color="white" gutterBottom>
+              <Typography variant="h6" component="h2" color="white" gutterBottom>
                 ViajaFácil
               </Typography>
               <Typography variant="body2">
@@ -249,7 +337,7 @@ export default function Home() {
               </Typography>
             </Grid>
             <Grid size={{ xs: 12, md: 3 }}>
-              <Typography variant="subtitle1" color="white" gutterBottom>
+              <Typography variant="subtitle1" component="h3" color="white" gutterBottom>
                 Enlaces
               </Typography>
               <Stack spacing={0.5}>
@@ -259,7 +347,7 @@ export default function Home() {
               </Stack>
             </Grid>
             <Grid size={{ xs: 12, md: 3 }}>
-              <Typography variant="subtitle1" color="white" gutterBottom>
+              <Typography variant="subtitle1" component="h3" color="white" gutterBottom>
                 Contacto
               </Typography>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -268,7 +356,7 @@ export default function Home() {
               </Box>
             </Grid>
           </Grid>
-          <Typography variant="caption" display="block" align="center" sx={{ mt: 4, opacity: 0.7 }}>
+          <Typography variant="caption" display="block" align="center" sx={{ mt: 4, color: "grey.400" }}>
             © {new Date().getFullYear()} ViajaFácil. Todos los derechos reservados.
           </Typography>
         </Container>
